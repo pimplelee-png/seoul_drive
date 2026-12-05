@@ -127,6 +127,7 @@ vw.ws3dInitCallBack=function(){
   const base=camMode==="drone"?{r:280,p:-32}:{r:75,p:-20};
   let outN=0;
   for(fi=0;;fi++){
+   const MAXF=+(new URLSearchParams(location.search).get("frames")||0);if(MAXF&&fi>=MAXF)break;
    const phase=fi<intro?"intro":(s>=TOTAL?"outro":"drive");if(phase==="outro"&&++outN>outro)break;
    if(phase==="drive"){const tgt=SPD[Math.min(SPD.length-1,Math.floor(s))];v+=(tgt-v)*Math.min(1,dt*mult*.8);v=Math.max(v,4);s=Math.min(TOTAL,s+v/3.6*dt*mult);simT+=dt*mult}
    if(s>=TOTAL)v=0;
