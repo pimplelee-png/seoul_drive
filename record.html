@@ -85,9 +85,9 @@ vw.ws3dInitCallBack=function(){
  viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>{const k=segAt(s);const a=ll.slice(0,k+1);const p=posAt(s);a.push(toLL(p[0],p[1]));return C.Cartesian3.fromDegreesArray(a.flat())},false),width:10,clampToGround:true,material:C.Color.fromCssColorString("#e6261f")}});
  LMK.forEach(([lon,lat,n,red])=>viewer.entities.add({position:C.Cartesian3.fromDegrees(lon,lat),label:{text:n,font:'700 26px "Noto Sans KR",sans-serif',fillColor:red?C.Color.WHITE:C.Color.BLACK,showBackground:true,backgroundColor:red?C.Color.fromCssColorString("#e6261f"):C.Color.WHITE.withAlpha(.92),backgroundPadding:new C.Cartesian2(12,6),verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,-40),heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY,distanceDisplayCondition:new C.DistanceDisplayCondition(0,red?60000:3500)}}));
  const carPos=new C.Cartesian3(),carOri=new C.Quaternion();
- viewer.entities.add({position:new C.CallbackProperty(()=>carPos,false),orientation:new C.CallbackProperty(()=>carOri,false),model:{uri:"car.glb?v=3",minimumPixelSize:48,scale:1.8}});
+ viewer.entities.add({position:new C.CallbackProperty(()=>carPos,false),orientation:new C.CallbackProperty(()=>carOri,false),model:{uri:"car.glb?v=3",scale:1.8}});
  function sizeTo(W,H){$("vmap").style.width=W+"px";$("vmap").style.height=H+"px";fit();viewer.useBrowserRecommendedResolution=false;viewer.resolutionScale=1/(window.devicePixelRatio||1);viewer.resize()}
- sizeTo(1920,1080);
+ sizeTo(1920,1080);try{viewer.cesiumWidget.showRenderLoopErrors=false}catch(e){}
  try{scene.globe.maximumScreenSpaceError=1.33;scene.globe.tileCacheSize=600;scene.globe.preloadSiblings=true;scene.postProcessStages.fxaa.enabled=true;
   const setTs=()=>{const ts=fb&&fb._tileset;if(ts){ts.maximumScreenSpaceError=8;ts.maximumMemoryUsage=1536;ts.preloadWhenHidden=true}};setTs();setTimeout(setTs,3000)}catch(e){}
  $("go").disabled=false;$("go").textContent="● 녹화 시작";$("st").textContent="준비 완료";
@@ -108,7 +108,7 @@ vw.ws3dInitCallBack=function(){
   c.fillStyle="#111";c.font='700 24px "Noto Sans KR",sans-serif';c.fillText("강변역",70,1013);c.textAlign="right";c.fillText("광화문",1850,1013);c.textAlign="left";
   c.fillStyle="rgba(255,255,255,.85)";c.font='500 17px "Noto Sans KR",sans-serif';c.fillText("지도·항공사진·3D 건물: 국토교통부 V-World  |  경로: OSRM / © OpenStreetMap 기여자",44,955);
   c.restore()}
- async function settle(maxMs){const t=performance.now();let n=0;while(true){viewer.render();n++;await yieldNow();
+ async function settle(maxMs){const t=performance.now();let n=0;while(true){try{viewer.render()}catch(e){};n++;await yieldNow();
   const ts=fb&&fb._tileset;const ok=scene.globe.tilesLoaded&&(!ts||ts.tilesLoaded);if((ok&&n>=3)||performance.now()-t>maxMs)return}}
  $("go").onclick=async()=>{
   $("go").disabled=true;["len","cam","res"].forEach(i=>$(i).disabled=true);
