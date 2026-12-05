@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>강변역 → 광화문 주행 영상 녹화</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<script>
+window.VWORLD_KEY=new URLSearchParams(location.search).get("key")||"026B844F-46C6-45C9-9007-D3B3696AA9F8";
+document.write('<script src="https://map.vworld.kr/js/webglMapInit.js.do?version=3.0&apiKey='+encodeURIComponent(VWORLD_KEY)+'"><\/script>');
+</script>
+<script src="mp4-muxer.js"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1d20;color:#111;font:15px/1.5 "Noto Sans KR",system-ui,sans-serif}
+#wrap{position:fixed;left:0;top:0;transform-origin:0 0}
+#vmap{width:1920px;height:1080px;position:relative}
+#ui{position:fixed;right:16px;top:16px;width:340px;background:#fff;border-radius:10px;padding:16px 18px;box-shadow:0 4px 20px rgba(0,0,0,.35);z-index:10}
+#ui h1{font-size:19px;margin:0 0 6px;font-weight:900}
+#ui p{margin:0 0 10px;color:#555;font-size:13.5px}
+#ui label{display:flex;justify-content:space-between;align-items:center;margin:8px 0;font-weight:700;font-size:14px}
+#ui select{font:inherit;font-size:15px;padding:6px 8px;border-radius:6px;border:1px solid #ccc}
+#ui button{width:100%;margin-top:10px;min-height:44px;border:0;border-radius:8px;background:#e6261f;color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+#ui button:disabled{background:#aaa;cursor:default}
+#bar{height:8px;background:#eee;border-radius:4px;overflow:hidden;margin-top:12px}#bar i{display:block;height:100%;width:0;background:#e6261f}
+#st{margin-top:8px;font-size:13.5px;font-variant-numeric:tabular-nums}
+#dl{display:none;margin-top:10px;font-weight:700;color:#0a5cff}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="vmap"></div></div>
+<div id="ui">
+ <h1>주행 영상(MP4) 녹화</h1>
+ <p>지도와 건물이 다 불러와진 뒤에 한 장씩 찍어서 매끄러운 영상을 만듭니다. 녹화하는 동안 이 창을 화면 앞에 띄워 두세요.</p>
+ <label>영상 길이 <select id="len"><option value="2">약 2분</option><option value="3" selected>약 3분</option><option value="5">약 5분</option></select></label>
+ <label>시점 <select id="cam"><option value="chase" selected>추적(차 뒤)</option><option value="drone">드론(높게)</option></select></label>
+ <label>해상도 <select id="res"><option value="1080">1920×1080</option><option value="720">1280×720 (빠름)</option></select></label>
+ <button id="go" disabled>지도 불러오는 중…</button>
+ <div id="bar"><i></i></div>
+ <div id="st">준비 중</div>
+ <a id="dl" download="강변역-광화문-주행.mp4">⬇ MP4 다시 내려받기</a>
+</div>
+<script>
+{
+const ROUTE="5243.5,-2196 5246,-2201.5 5274.5,-2261.5 5288.5,-2297.5 5292,-2306.5 5294,-2317.5 5293.5,-2329.5 5291.5,-2337.5 5280.5,-2364.5 5156,-2520 5089.5,-2596 5031.5,-2662 4945,-2752 4875.5,-2814.5 4844,-2835 4790.5,-2869.5 4656,-2947.5 4629.5,-2962 4603.5,-2974.5 4576.5,-2986 4552.5,-2994.5 4527,-3002.5 4497.5,-3010.5 4463,-3017 4427,-3022 4354,-3029.5 4221,-3036.5 4167.5,-3035.5 4117.5,-3033 4087,-3030 4042.5,-3023.5 4009,-3017.5 3911.5,-2995 3878,-2985 3840.5,-2972 3778,-2946 3694.5,-2908.5 3629,-2879 3566,-2851 3500.5,-2824.5 3437,-2800 3338.5,-2765 3194.5,-2715.5 3059,-2669 2906,-2618.5 2760.5,-2570 2637.5,-2529.5 2543,-2498 2524,-2493.5 2430,-2463.5 2348,-2436 2293,-2419.5 2208,-2385 2153,-2362 2117.5,-2349 2089.5,-2338.5 2041.5,-2321.5 2015.5,-2313.5 1983.5,-2305 1917.5,-2288.5 1875.5,-2276.5 1821.5,-2259 1553,-2165.5 1153,-2024 874.5,-1927.5 835.5,-1901.5 802.5,-1890 786.5,-1883.5 780,-1878.5 776,-1874 773.5,-1869.5 771.5,-1866.5 770,-1861.5 769,-1857.5 768.5,-1852.5 768.5,-1847 768.5,-1839 775,-1720 776,-1711.5 781.5,-1703 780,-1696 782.5,-1663.5 782.5,-1653 784.5,-1603.5 786,-1590.5 790,-1572 804.5,-1501 807,-1489 808.5,-1484 816,-1453 802,-1448 766.5,-1435.5 630.5,-1400 581,-1386.5 551.5,-1378.5 309.5,-1293 257.5,-1274.5 207,-1256.5 168.5,-1243 158.5,-1239.5 123.5,-1225 111,-1218.5 101,-1212.5 87,-1203.5 74.5,-1197.5 53,-1188 33.5,-1179 -76.5,-1130.5 -93.5,-1126 -138,-1105.5 -152.5,-1098 -391,-993.5 -405.5,-987 -418,-982.5 -432,-977.5 -448,-973 -463,-970.5 -477.5,-969.5 -492,-969.5 -506.5,-970.5 -520.5,-972 -534,-974.5 -549,-978.5 -563,-983.5 -577,-990 -602,-1001.5 -627.5,-1015.5 -653,-1029.5 -682,-1043 -709.5,-1054.5 -735.5,-1064 -757,-1071 -782,-1073.5 -797,-1076 -829,-1085.5 -850.5,-1092.5 -870,-1099.5 -886,-1106.5 -895.5,-1110.5 -904,-1112.5 -911,-1113 -916,-1111.5 -920,-1109 -923,-1106 -924.5,-1102.5 -924.5,-1099 -921.5,-1089 -921.5,-1080 -917.5,-1068 -919,-1060 -876.5,-943 -868.5,-933 -863.5,-921.5 -854,-893.5 -846.5,-869.5 -841,-854.5 -836,-840 -828.5,-820 -823.5,-803.5 -813.5,-769.5 -849,-764.5 -873,-761.5 -953.5,-757.5 -963.5,-757 -991.5,-757 -1021,-756 -1027,-756 -1077.5,-753 -1079.5,-753 -1124,-751 -1171,-747.5 -1215.5,-743.5 -1233,-741.5 -1253.5,-741 -1276.5,-740.5 -1344,-739 -1364.5,-738.5 -1398.5,-737.5 -1456,-736 -1499.5,-735.5 -1579.5,-728.5 -1593.5,-726.5 -1599,-726 -1613,-724 -1632,-733.5 -1656,-737 -1688,-745 -1713,-682 -1744.5,-641.5 -1924,-344.5 -1985.5,-267.5 -2007,-241.5 -2026.5,-213 -2056.5,-167.5 -2074,-141 -2078,-135.5 -2095.5,-110.5 -2121.5,-69 -2133,-50.5 -2136.5,-46 -2152,-23 -2159.5,-10.5 -2169,6 -2179.5,25 -2188,39 -2201,62 -2206,71 -2213,83 -2245,138.5 -2267,179.5 -2273,192 -2279,204.5 -2299.5,244 -2301,247 -2319.5,274.5 -2321,276.5 -2365,328 -2376.5,340 -2418.5,370.5 -2425.5,375.5 -2464.5,404.5 -2484.5,421 -2515.5,433 -2543,440.5 -2554.5,442.5 -2577,447.5 -2598.5,448 -2622.5,449 -2627,449 -2658.5,446.5 -2702.5,443 -2741.5,440 -2762,438 -2792.5,440.5 -2810,449 -2822.5,457 -2832,473.5 -2834.5,486 -2836,493.5 -2837.5,525 -2838,532.5 -2840.5,597 -2845,675 -2847.5,719.5 -2853.5,781 -2855,798 -2856,821 -2857,842.5 -2859,883 -2862,905.5 -2880.5,900.5 -2924,893.5 -2934.5,890.5 -2977,876 -3006.5,870 -3157.5,828 -3171.5,824 -3223.5,808 -3300,786.5 -3323.5,779.5 -3365.5,766.5 -3379,762.5 -3417,751 -3440.5,743.5 -3462.5,737 -3465,736 -3508,724.5 -3600,696 -3651,678.5 -3657,677 -3663,676 -3666.5,675.5 -3673,675 -3690,677.5 -3699.5,676.5 -3704.5,676.5 -3712,676.5 -3736,677 -3776.5,677 -3808.5,678 -3831.5,676 -3846.5,675.5 -3866,676 -3877.5,677 -3903,680 -3911.5,682.5 -3934.5,689.5 -3956,693.5 -3975,697.5 -3985.5,699 -3993,699.5 -4005,699.5 -4033,699.5 -4051,696.5 -4053.5,712 -4057,766.5 -4060.5,804.5 -4065.5,838 -4068.5,849.5 -4079,875 -4093.5,903 -4095.5,907.5 -4110.5,939.5 -4126,968.5 -4136.5,987 -4147,1010.5 -4153.5,1027.5 -4160,1049 -4165.5,1067 -4168,1086 -4170.5,1131.5 -4172,1159 -4173.5,1208.5 -4173.5,1213 -4174,1224.5 -4174,1240 -4176.5,1261.5 -4177.5,1289 -4177,1344.5 -4173,1403 -4170.5,1435.5 -4170,1441.5 -4169,1463 -4168.5,1471 -4164.5,1559.5 -4164,1587 -4163,1616.5 -4165,1670 -4167,1677.5 -4167,1681.5 -4167,1686.5 -4167.5,1691 -4169,1709.5 -4170,1724.5 -4174,1765 -4177,1796 -4177,1830 -4173.5,1857.5 -4169.5,1881.5 -4157.5,1942.5 -4152,1972 -4150.5,1982 -4150.5,1992.5 -4151.5,1998 -4168.5,2046 -4171.5,2052.5 -4201,2122.5 -4206,2134.5 -4233.5,2194.5 -4244.5,2226 -4257.5,2272.5 -4267.5,2306.5 -4270,2313.5 -4288.5,2379 -4294.5,2400 -4307,2414 -4317,2407.5 -4333.5,2396.5 -4369.5,2378.5 -4428,2341 -4463,2324 -4469.5,2320.5 -4496.5,2309 -4511.5,2301.5 -4534,2296 -4547,2291.5 -4564.5,2286.5 -4573.5,2283.5 -4593,2280.5 -4624,2282.5 -4704,2299.5 -4726,2303 -4785,2313 -4837,2317 -4846,2317 -4872,2314.5 -4879,2313.5 -4894.5,2310.5 -4921,2306.5 -4953,2302 -5015,2290.5 -5040,2283.5 -5061,2270 -5069,2264 -5079.5,2256.5 -5086.5,2251.5 -5089.5,2249.5";
+const L0=127.035,A0=37.555,KX=Math.cos(A0*Math.PI/180)*111320,KY=110540;
+const toLL=(x,y)=>[L0+x/KX,A0+y/KY];
+const STEPS=[
+ [0,"강변역 출발","강변역로",30],[2,"강변북로 진입로","강변북로 진입",50],[8,"강변북로 합류 · 서울 방향","강변북로",80],
+ [64,"성수 방면 진출","성수 진출로",45],[76,"왕십리로 직진","왕십리로",45],[89,"뚝섬로 좌회전","뚝섬로",45],
+ [107,"서울숲 옆 뚝섬로 유지","뚝섬로",45],[131,"응봉 교차로 연결로","응봉 연결로",35],[147,"금호로 우회전","금호로",40],
+ [159,"독서당로 좌회전","독서당로",40],[170,"장터길 직진","장터길",35],[186,"동호로 우회전 · 장충동 방면","동호로",45],
+ [249,"퇴계로 좌회전","퇴계로",45],[293,"삼일대로 우회전 · 명동·종로 방면","삼일대로",40],[355,"율곡로 좌회전 · 안국역","율곡로",40],
+ [377,"사직로 직진","사직로",40],[386,"광화문 도착","광화문",0]];
+const LMK=[[127.0946,37.5352,"강변역 · 출발",1],[127.1025,37.5126,"롯데월드타워",0],[127.0374,37.5444,"서울숲",0],[127.0071,37.5582,"장충체육관",0],
+ [126.9882,37.5512,"남산서울타워",0],[126.9860,37.5630,"명동",0],[126.9882,37.5710,"종로2가",0],[126.9855,37.5765,"안국역",0],[126.9770,37.5790,"경복궁",0],[126.9773,37.5753,"광화문 · 도착",1]];
+const $=id=>document.getElementById(id);
+const RP=ROUTE.split(" ").map(s=>s.split(",").map(Number));
+const CUM=[0];for(let i=1;i<RP.length;i++)CUM.push(CUM[i-1]+Math.hypot(RP[i][0]-RP[i-1][0],RP[i][1]-RP[i-1][1]));
+const TOTAL=CUM[CUM.length-1];
+const stepAt=i=>{let k=0;for(let j=0;j<STEPS.length;j++)if(STEPS[j][0]<=i)k=j;return k};
+function segAt(s){let lo=0,hi=CUM.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(CUM[m]<=s)lo=m;else hi=m}return lo}
+function posAt(s){s=Math.max(0,Math.min(TOTAL,s));const i=segAt(s),j=Math.min(i+1,RP.length-1),L=CUM[j]-CUM[i]||1,f=(s-CUM[i])/L;return [RP[i][0]+(RP[j][0]-RP[i][0])*f,RP[i][1]+(RP[j][1]-RP[i][1])*f]}
+const SPD=new Float32Array(Math.ceil(TOTAL)+1);
+{for(let s=0;s<SPD.length;s++){let v=STEPS[stepAt(segAt(s))][3]||30;const a=posAt(s-12),b=posAt(s),c=posAt(s+12);
+  const h1=Math.atan2(b[1]-a[1],b[0]-a[0]),h2=Math.atan2(c[1]-b[1],c[0]-b[0]);let d=Math.abs(h2-h1);if(d>Math.PI)d=2*Math.PI-d;
+  if(d>.5)v=Math.min(v,18);else if(d>.25)v=Math.min(v,28);SPD[s]=v}
+ for(let s=SPD.length-2;s>=0;s--)SPD[s]=Math.min(SPD[s],SPD[s+1]+0.9);
+ for(let s=SPD.length-1;s>SPD.length-120&&s>=0;s--)SPD[s]=Math.min(SPD[s],Math.max(6,(SPD.length-s)/3));}
+let EST=0;for(let s=0;s<SPD.length-1;s++)EST+=3.6/Math.max(SPD[s],6);
+const fit=()=>{const W=$("vmap").offsetWidth,H=$("vmap").offsetHeight;const k=Math.min(innerWidth/W,innerHeight/H);$("wrap").style.transform=`scale(${k})`};addEventListener("resize",fit);fit();
+if(!window.vw){$("st").textContent="V-World 지도를 불러오지 못했습니다. 인증키와 등록 주소를 확인해 주세요.";throw new Error("vw missing")}
+const map=new vw.Map();
+map.setOption({mapId:"vmap",initPosition:new vw.CameraPosition(new vw.CoordZ(127.09,37.52,3000),new vw.Direction(0,-45,0)),logo:false,navigation:false});
+map.start();
+const mc=new MessageChannel();let yr=null;mc.port1.onmessage=()=>{const r=yr;yr=null;r&&r()};
+const yieldNow=()=>new Promise(r=>{yr=r;mc.port2.postMessage(0)});
+const sleep=ms=>new Promise(r=>{const t=performance.now();(async()=>{while(performance.now()-t<ms)await yieldNow();r()})()});
+vw.ws3dInitCallBack=function(){
+ const viewer=ws3d.viewer,scene=viewer.scene,C=Cesium;
+ const fb=viewer.map.getElementById("facility_build");
+ const hAt=(lon,lat)=>{const h=scene.globe.getHeight(C.Cartographic.fromDegrees(lon,lat));return Number.isFinite(h)?h:20};
+ const ll=RP.map(p=>toLL(p[0],p[1]));
+ let s=0,v=0;
+ viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray(ll.flat()),width:10,clampToGround:true,material:C.Color.fromCssColorString("#e6261f").withAlpha(.4)}});
+ viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>{const k=segAt(s);const a=ll.slice(0,k+1);const p=posAt(s);a.push(toLL(p[0],p[1]));return C.Cartesian3.fromDegreesArray(a.flat())},false),width:10,clampToGround:true,material:C.Color.fromCssColorString("#e6261f")}});
+ LMK.forEach(([lon,lat,n,red])=>viewer.entities.add({position:C.Cartesian3.fromDegrees(lon,lat),label:{text:n,font:'700 26px "Noto Sans KR",sans-serif',fillColor:red?C.Color.WHITE:C.Color.BLACK,showBackground:true,backgroundColor:red?C.Color.fromCssColorString("#e6261f"):C.Color.WHITE.withAlpha(.92),backgroundPadding:new C.Cartesian2(12,6),verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,-40),heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY,distanceDisplayCondition:new C.DistanceDisplayCondition(0,red?60000:3500)}}));
+ const carPos=new C.Cartesian3(),carOri=new C.Quaternion();
+ viewer.entities.add({position:new C.CallbackProperty(()=>carPos,false),orientation:new C.CallbackProperty(()=>carOri,false),model:{uri:"car.glb?v=3",minimumPixelSize:48,scale:1.8}});
+ function sizeTo(W,H){$("vmap").style.width=W+"px";$("vmap").style.height=H+"px";fit();viewer.useBrowserRecommendedResolution=false;viewer.resolutionScale=1/(window.devicePixelRatio||1);viewer.resize()}
+ sizeTo(1920,1080);
+ try{scene.globe.maximumScreenSpaceError=1.33;scene.globe.tileCacheSize=600;scene.globe.preloadSiblings=true;scene.postProcessStages.fxaa.enabled=true;
+  const setTs=()=>{const ts=fb&&fb._tileset;if(ts){ts.maximumScreenSpaceError=8;ts.maximumMemoryUsage=1536;ts.preloadWhenHidden=true}};setTs();setTimeout(setTs,3000)}catch(e){}
+ $("go").disabled=false;$("go").textContent="● 녹화 시작";$("st").textContent="준비 완료";
+ const fmt=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+ function rr(x,y,w,h,r){const c=X;c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+ let X=null;
+ function overlay(W,H,simT){const k=W/1920,c=X;c.save();c.scale(k,k);
+  const si=stepAt(segAt(s)),road=s>=TOTAL-1?"광화문 도착":STEPS[si][2];const nx=STEPS[Math.min(si+1,STEPS.length-1)],dn=CUM[nx[0]]-s;
+  const next=s>=TOTAL-1?"목적지에 도착했습니다":`${dn>=1000?(dn/1000).toFixed(1)+" km":Math.max(0,Math.round(dn/10)*10)+" m"} 후 ${nx[1]}`;
+  c.shadowColor="rgba(0,0,0,.28)";c.shadowBlur=18;c.fillStyle="rgba(255,255,255,.94)";rr(40,40,620,170,16);c.fill();rr(1500,40,380,170,16);c.fill();c.shadowBlur=0;
+  c.fillStyle="#111";c.font='900 30px "Noto Sans KR",sans-serif';c.fillText("강변역",68,92);let w=c.measureText("강변역").width;c.fillStyle="#e6261f";rr(80+w,74,52,10,5);c.fill();c.fillStyle="#111";c.fillText("광화문",146+w,92);
+  c.font='900 46px "Noto Sans KR",sans-serif';c.fillText(road,68,152);c.fillStyle="#5b6169";c.font='500 24px "Noto Sans KR",sans-serif';c.fillText(next,68,190);
+  c.fillStyle="#111";c.textAlign="right";c.font='800 64px "Noto Sans KR",sans-serif';c.fillText(String(Math.round(v)),1730,128);c.font='700 24px "Noto Sans KR",sans-serif';c.fillStyle="#5b6169";c.fillText("km/h",1852,128);
+  c.font='700 26px "Noto Sans KR",sans-serif';c.fillStyle="#111";c.fillText(`남은 ${((TOTAL-s)/1000).toFixed(1)} km · ${fmt(simT)}`,1852,180);c.textAlign="left";
+  // progress
+  c.fillStyle="rgba(255,255,255,.94)";c.shadowBlur=18;rr(40,968,1840,72,14);c.fill();c.shadowBlur=0;
+  c.fillStyle="#f0b9b6";rr(200,998,1520,12,6);c.fill();c.fillStyle="#e6261f";rr(200,998,Math.max(12,1520*s/TOTAL),12,6);c.fill();
+  c.fillStyle="#111";c.font='700 24px "Noto Sans KR",sans-serif';c.fillText("강변역",70,1013);c.textAlign="right";c.fillText("광화문",1850,1013);c.textAlign="left";
+  c.fillStyle="rgba(255,255,255,.85)";c.font='500 17px "Noto Sans KR",sans-serif';c.fillText("지도·항공사진·3D 건물: 국토교통부 V-World  |  경로: OSRM / © OpenStreetMap 기여자",44,955);
+  c.restore()}
+ async function settle(maxMs){const t=performance.now();let n=0;while(true){viewer.render();n++;await yieldNow();
+  const ts=fb&&fb._tileset;const ok=scene.globe.tilesLoaded&&(!ts||ts.tilesLoaded);if((ok&&n>=3)||performance.now()-t>maxMs)return}}
+ $("go").onclick=async()=>{
+  $("go").disabled=true;["len","cam","res"].forEach(i=>$(i).disabled=true);
+  const fps=30,mins=+$("len").value,camMode=$("cam").value,R=+$("res").value,W=R===1080?1920:1280,H=R===1080?1080:720;
+  sizeTo(W,H);
+  const mult=EST/(mins*60-6),dt=1/fps,intro=fps*3,outro=fps*3;
+  const drive=Math.ceil(EST/mult*fps*1.08)+fps*2;const total=intro+drive+outro;
+  const comp=document.createElement("canvas");comp.width=W;comp.height=H;X=comp.getContext("2d");
+  let codec="avc1.640028";for(const cdc of ["avc1.640028","avc1.4d0028","avc1.42e028"]){try{const r=await VideoEncoder.isConfigSupported({codec:cdc,width:W,height:H,bitrate:W>1500?14e6:8e6,framerate:fps});if(r.supported){codec=cdc;break}}catch(e){}}
+  const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:"avc",width:W,height:H},fastStart:"in-memory"});
+  const enc=new VideoEncoder({output:(ch,meta)=>muxer.addVideoChunk(ch,meta),error:e=>{$("st").textContent="인코딩 오류: "+e.message}});
+  enc.configure({codec,width:W,height:H,bitrate:W>1500?14e6:8e6,framerate:fps,latencyMode:"quality"});
+  viewer.useDefaultRenderLoop=false;await document.fonts.ready;
+  let heading=0,camH=0,carH=20,simT=0,done=false,fi=0,orbit=0;const t0=performance.now();
+  {const a=posAt(10),b=posAt(0);heading=camH=Math.atan2(a[0]-b[0],a[1]-b[1]);const [lon,lat]=toLL(b[0],b[1]);carH=hAt(lon,lat)}
+  const base=camMode==="drone"?{r:280,p:-32}:{r:75,p:-20};
+  let outN=0;
+  for(fi=0;;fi++){
+   const phase=fi<intro?"intro":(s>=TOTAL?"outro":"drive");if(phase==="outro"&&++outN>outro)break;
+   if(phase==="drive"){const tgt=SPD[Math.min(SPD.length-1,Math.floor(s))];v+=(tgt-v)*Math.min(1,dt*mult*.8);v=Math.max(v,4);s=Math.min(TOTAL,s+v/3.6*dt*mult);simT+=dt*mult}
+   if(s>=TOTAL)v=0;
+   const p=posAt(s),a=posAt(s+12),b=posAt(s-4);const [lon,lat]=toLL(p[0],p[1]);
+   const bearing=Math.atan2(a[0]-b[0],a[1]-b[1]);let dh=bearing-heading;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;heading+=dh*Math.min(1,dt*Math.min(mult,8)*.9);
+   let dc=heading-camH;while(dc>Math.PI)dc-=2*Math.PI;while(dc<-Math.PI)dc+=2*Math.PI;camH+=dc*Math.min(1,dt*2.2);
+   carH+=(hAt(lon,lat)-carH)*0.25;
+   C.Cartesian3.fromDegrees(lon,lat,carH,undefined,carPos);
+   C.Transforms.headingPitchRollQuaternion(carPos,new C.HeadingPitchRoll(heading-Math.PI/2,0,0),undefined,undefined,carOri);
+   let r=base.r,pt=base.p,hh=camH;
+   if(phase==="intro"){const f=fi/intro,e=1-Math.pow(1-f,3);r=900+(base.r-900)*e;pt=-50+(base.p+50)*e}
+   if(phase==="outro"){orbit+=dt*.35;hh=camH+orbit;r=base.r*1.6;pt=base.p-6}
+   viewer.camera.lookAt(carPos,new C.HeadingPitchRange(hh,C.Math.toRadians(pt),r));
+   await settle(fi===0?20000:6000);
+   viewer.render();X.drawImage(viewer.canvas,0,0,W,H);overlay(W,H,simT);
+   const vf=new VideoFrame(comp,{timestamp:Math.round(fi*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(vf,{keyFrame:fi%(fps*2)===0});vf.close();
+   while(enc.encodeQueueSize>8)await yieldNow();
+   if(fi%5===0){const el=(performance.now()-t0)/1000,per=el/(fi+1);$("bar").firstElementChild.style.width=Math.min(100,fi/total*100)+"%";$("st").textContent=`프레임 ${fi+1}/${total} · 경과 ${fmt(el)} · 남은 시간 약 ${fmt(per*Math.max(0,total-fi-1))}`}
+  }
+  await enc.flush();muxer.finalize();
+  const blob=new Blob([muxer.target.buffer],{type:"video/mp4"});const url=URL.createObjectURL(blob);window.__MP4=blob;
+  const a=$("dl");a.href=url;a.style.display="block";a.click();
+  $("bar").firstElementChild.style.width="100%";$("st").textContent=`완료! ${(blob.size/1048576).toFixed(1)} MB · 총 ${fmt((performance.now()-t0)/1000)} 걸림. 다운로드 폴더를 확인하세요.`;
+  viewer.useDefaultRenderLoop=true;
+ };
+};
+}
+</script>
+</body>
+</html>
