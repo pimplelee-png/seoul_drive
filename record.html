@@ -109,7 +109,7 @@ vw.ws3dInitCallBack=function(){
   c.fillStyle="rgba(255,255,255,.85)";c.font='500 17px "Noto Sans KR",sans-serif';c.fillText("지도·항공사진·3D 건물: 국토교통부 V-World  |  경로: OSRM / © OpenStreetMap 기여자",44,955);
   c.restore()}
  async function settle(maxMs){const t=performance.now();let n=0;while(true){try{viewer.render()}catch(e){};n++;await yieldNow();
-  const ts=fb&&fb._tileset;const ok=scene.globe.tilesLoaded&&(!ts||ts.tilesLoaded);if((ok&&n>=3)||performance.now()-t>maxMs)return}}
+  const ts=fb&&fb._tileset;const sf=scene.globe._surface,st=ts&&ts._statistics;const gOk=scene.globe.tilesLoaded||(sf&&!sf._tileLoadQueueHigh.length&&!sf._tileLoadQueueMedium.length&&!sf._tileLoadQueueLow.length);const tOk=!ts||ts.tilesLoaded||(st&&!st.numberOfPendingRequests&&!st.numberOfTilesProcessing);const ok=gOk&&tOk;if((ok&&n>=3)||performance.now()-t>maxMs)return}}
  $("go").onclick=async()=>{
   $("go").disabled=true;["len","cam","res"].forEach(i=>$(i).disabled=true);
   const fps=30,mins=+$("len").value,camMode=$("cam").value,R=+$("res").value,W=R===1080?1920:1280,H=R===1080?1080:720;
@@ -140,7 +140,7 @@ vw.ws3dInitCallBack=function(){
    if(phase==="intro"){const f=fi/intro,e=1-Math.pow(1-f,3);r=900+(base.r-900)*e;pt=-50+(base.p+50)*e}
    if(phase==="outro"){orbit+=dt*.35;hh=camH+orbit;r=base.r*1.6;pt=base.p-6}
    viewer.camera.lookAt(carPos,new C.HeadingPitchRange(hh,C.Math.toRadians(pt),r));
-   await settle(fi===0?20000:6000);
+   await settle(fi===0?20000:2500);
    viewer.render();X.drawImage(viewer.canvas,0,0,W,H);overlay(W,H,simT);
    const vf=new VideoFrame(comp,{timestamp:Math.round(fi*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(vf,{keyFrame:fi%(fps*2)===0});vf.close();
    while(enc.encodeQueueSize>8)await yieldNow();
